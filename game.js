@@ -326,6 +326,9 @@ let currentPlayer = 1;
 let cauldronIngredients = [];
 let mixResult = null; // null | 'success' | 'fail'
 let potionsBrewed = 0;
+let score = 0;
+let streak = 0;
+let lastPointsEarned = 0;
 let hoveredCauldron = false;
 let failShakeTime = 0;
 
@@ -378,8 +381,13 @@ function mixPotion() {
     if (isMatch) {
         mixResult = 'success';
         potionsBrewed += 1;
+        lastPointsEarned = 100 + streak * 25;
+        score += lastPointsEarned;
+        streak += 1;
     } else {
         mixResult = 'fail';
+        streak = 0;
+        lastPointsEarned = 0;
         failShakeTime = 0.45;
         for (let i = 0; i < 10; i++) {
             smokePuffs.push({
@@ -688,7 +696,8 @@ function drawHUD() {
     ctx.font = '12px system-ui, sans-serif';
     const reqNames = recipe.ingredients.map((t) => INGREDIENT_TYPES[t].name).join(' + ');
     ctx.fillText(`Needs: ${reqNames}`, GAME_WIDTH - 274, 48);
-    ctx.fillText(`Potions Brewed: ${potionsBrewed}`, GAME_WIDTH - 274, 66);
+    ctx.fillStyle = '#80ed99';
+    ctx.fillText(`Score: ${score}  |  Brewed: ${potionsBrewed}`, GAME_WIDTH - 274, 66);
 
     // Cauldron prompt / mix result
     if (cauldronIngredients.length === 2 && mixResult === null) {
@@ -700,7 +709,7 @@ function drawHUD() {
         ctx.fillStyle = '#80ed99';
         ctx.font = 'bold 15px system-ui, sans-serif';
         ctx.textAlign = 'center';
-        ctx.fillText(`${recipe.name} Prepared! (Click Cauldron for Next)`, CAULDRON_X, CAULDRON_Y - 52);
+        ctx.fillText(`${recipe.name} Prepared! +${lastPointsEarned} pts (Click for Next)`, CAULDRON_X, CAULDRON_Y - 52);
     } else if (mixResult === 'fail') {
         ctx.fillStyle = '#ff6b6b';
         ctx.font = 'bold 15px system-ui, sans-serif';
