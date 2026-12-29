@@ -371,12 +371,12 @@ function getActiveIngredients() {
 const collectedIngredients = [];
 let hoveredIngredient = null;
 
-// Phase 5 & 13: Two-player cauldron mixing system & multiple potion recipes
+// Phase 5, 13 & 19: Two-player cauldron mixing system & timed potion challenges
 const RECIPES = [
-    { name: 'Healing Elixir', ingredients: ['red_flower', 'blue_crystal'], color: '#ff4d6d' },
-    { name: 'Forest Tonic', ingredients: ['green_leaf', 'red_flower'], color: '#52e088' },
-    { name: 'Mystic Brew', ingredients: ['blue_crystal', 'magic_mushroom'], color: '#9b5de5' },
-    { name: 'Herbal Draught', ingredients: ['green_leaf', 'magic_mushroom'], color: '#4cc9f0' }
+    { name: 'Healing Elixir', ingredients: ['red_flower', 'blue_crystal'], color: '#ff4d6d', timeLimit: 45 },
+    { name: 'Forest Tonic', ingredients: ['green_leaf', 'red_flower'], color: '#52e088', timeLimit: 40 },
+    { name: 'Mystic Brew', ingredients: ['blue_crystal', 'magic_mushroom'], color: '#9b5de5', timeLimit: 35 },
+    { name: 'Herbal Draught', ingredients: ['green_leaf', 'magic_mushroom'], color: '#4cc9f0', timeLimit: 30 }
 ];
 
 const LEVEL_1_GOAL = RECIPES.length;
@@ -398,10 +398,10 @@ let hintActive = false;
 let hoveredOrb = false;
 
 const LEVEL_2_RECIPES = [
-    { name: 'Moonlight Draught', ingredients: ['moon_crystal', 'magical_dust', 'glowing_root'], color: '#48cae4' },
-    { name: 'Elixir of Vitality', ingredients: ['golden_petals', 'glowing_root', 'moon_crystal'], color: '#ffd166' },
-    { name: 'Arcane Surge', ingredients: ['moon_crystal', 'glowing_root', 'golden_petals'], color: '#c77dff' },
-    { name: 'Starlight Nectar', ingredients: ['golden_petals', 'magical_dust', 'moon_crystal'], color: '#f7aef8' }
+    { name: 'Moonlight Draught', ingredients: ['moon_crystal', 'magical_dust', 'glowing_root'], color: '#48cae4', timeLimit: 40 },
+    { name: 'Elixir of Vitality', ingredients: ['golden_petals', 'glowing_root', 'moon_crystal'], color: '#ffd166', timeLimit: 35 },
+    { name: 'Arcane Surge', ingredients: ['moon_crystal', 'glowing_root', 'golden_petals'], color: '#c77dff', timeLimit: 30 },
+    { name: 'Starlight Nectar', ingredients: ['golden_petals', 'magical_dust', 'moon_crystal'], color: '#f7aef8', timeLimit: 25 }
 ];
 
 function getActiveRecipes() {
@@ -432,7 +432,7 @@ function resetRound(advanceRecipe = false) {
     mixResult = null;
     failShakeTime = 0;
     hintActive = false;
-    timeLeft = ROUND_TIME_LIMIT;
+    timeLeft = activeRecipes[currentRecipeIndex].timeLimit || ROUND_TIME_LIMIT;
     timeExpired = false;
     stationSwapTimer = STATION_SWAP_INTERVAL;
     smokePuffs.length = 0;
