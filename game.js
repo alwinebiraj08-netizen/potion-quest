@@ -321,6 +321,8 @@ const RECIPES = [
     { name: 'Mystic Brew', ingredients: ['blue_crystal', 'magic_mushroom'], color: '#9b5de5' }
 ];
 
+const LEVEL_1_GOAL = RECIPES.length;
+
 let currentRecipeIndex = 0;
 let currentPlayer = 1;
 let cauldronIngredients = [];
@@ -331,6 +333,8 @@ let streak = 0;
 let lastPointsEarned = 0;
 let hoveredCauldron = false;
 let failShakeTime = 0;
+let levelComplete = false;
+let hoveredReplayBtn = false;
 
 const smokePuffs = [];
 
@@ -340,6 +344,10 @@ const CAULDRON_RADIUS = 38;
 
 function resetRound(advanceRecipe = false) {
     if (advanceRecipe) {
+        if (potionsBrewed >= LEVEL_1_GOAL) {
+            levelComplete = true;
+            return;
+        }
         currentRecipeIndex = (currentRecipeIndex + 1) % RECIPES.length;
     }
     for (const item of ingredients) {
@@ -351,6 +359,17 @@ function resetRound(advanceRecipe = false) {
     mixResult = null;
     failShakeTime = 0;
     smokePuffs.length = 0;
+}
+
+function restartLevel1() {
+    potionsBrewed = 0;
+    score = 0;
+    streak = 0;
+    lastPointsEarned = 0;
+    currentRecipeIndex = 0;
+    levelComplete = false;
+    hoveredReplayBtn = false;
+    resetRound(false);
 }
 
 function isPointInCauldron(x, y) {
@@ -434,8 +453,20 @@ function getIngredientAt(x, y) {
     return null;
 }
 
+const REPLAY_BTN = { x: GAME_WIDTH / 2 - 90, y: GAME_HEIGHT / 2 + 65, w: 180, h: 44 };
+
+function isPointInReplayBtn(x, y) {
+    return x >= REPLAY_BTN.x && x <= REPLAY_BTN.x + REPLAY_BTN.w &&
+           y >= REPLAY_BTN.y && y <= REPLAY_BTN.y + REPLAY_BTN.h;
+}
+
 canvas.addEventListener('mousemove', (event) => {
     const { x, y } = getCanvasCoords(event);
+    if (levelComplete) {
+        hoveredReplayBtn = isPointInReplayBtn(x, y);
+        canvas.style.cursor = hoveredReplayBtn ? 'pointer' : 'default';
+        return;
+    }
     hoveredIngredient = (cauldronIngredients.length < 2 && mixResult === null) ? getIngredientAt(x, y) : null;
     hoveredCauldron = (cauldronIngredients.length === 2 || mixResult !== null) && isPointInCauldron(x, y);
     canvas.style.cursor = (hoveredIngredient || hoveredCauldron) ? 'pointer' : 'default';
@@ -443,6 +474,13 @@ canvas.addEventListener('mousemove', (event) => {
 
 canvas.addEventListener('click', (event) => {
     const { x, y } = getCanvasCoords(event);
+
+    if (levelComplete) {
+        if (isPointInReplayBtn(x, y)) {
+            restartLevel1();
+        }
+        return;
+    }
 
     if (mixResult !== null && isPointInCauldron(x, y)) {
         resetRound(mixResult === 'success');
@@ -719,6 +757,53 @@ function drawHUD() {
 }
 
 /**
+ * Draw the Level 1 Complete transition screen.
+ */
+function drawLevelCompleteScreen() {
+    ctx.fillStyle = 'rgba(13, 9, 23, 0.85)';
+    ctx.fillRect(0, 0, GAME_WIDTH, GAME_HEIGHT);
+
+    // Card
+    const cardW = 420;
+    const cardH = 260;
+    const cardX = (GAME_WIDTH - cardW) / 2;
+    const cardY = (GAME_HEIGHT - cardH) / 2;
+
+    ctx.fillStyle = '#1f1730';
+    ctx.strokeStyle = '#ffd166';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.roundRect(cardX, cardY, cardW, cardH, 14);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+
+    ctx.fillStyle = '#ffd166';
+    ctx.font = 'bold 28px system-ui, sans-serif';
+    ctx.fillText('Level 1 Complete!', GAME_WIDTH / 2, cardY + 52);
+
+    ctx.fillStyle = '#e6dff0';
+    ctx.font = '15px system-ui, sans-serif';
+    ctx.fillText('You mastered the basic potion challenges!', GAME_WIDTH / 2, cardY + 95);
+
+    ctx.fillStyle = '#80ed99';
+    ctx.font = 'bold 18px system-ui, sans-serif';
+    ctx.fillText(`Final Score: ${score}  |  Potions: ${potionsBrewed}/${LEVEL_1_GOAL}`, GAME_WIDTH / 2, cardY + 138);
+
+    // Play Again button
+    ctx.fillStyle = hoveredReplayBtn ? '#68d89b' : '#52b788';
+    ctx.beginPath();
+    ctx.roundRect(REPLAY_BTN.x, REPLAY_BTN.y, REPLAY_BTN.w, REPLAY_BTN.h, 8);
+    ctx.fill();
+
+    ctx.fillStyle = '#0e1713';
+    ctx.font = 'bold 16px system-ui, sans-serif';
+    ctx.fillText('Play Again', GAME_WIDTH / 2, REPLAY_BTN.y + REPLAY_BTN.h / 2);
+}
+
+/**
  * Render the 2D canvas scene.
  */
 function render() {
@@ -755,6 +840,10 @@ function render() {
 
     drawHUD();
     ctx.restore();
+
+    if (levelComplete) {
+        drawLevelCompleteScreen();
+    }
 }
 
 /**
