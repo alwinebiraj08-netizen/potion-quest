@@ -36,10 +36,10 @@ function update(deltaTime) {
             failShakeTime = 0.4;
         }
 
-        // Phase 18: Periodically swap ingredient station positions
+        // Phase 18 & 23: Periodically swap ingredient station positions
         stationSwapTimer -= deltaTime;
         if (stationSwapTimer <= 0) {
-            stationSwapTimer = STATION_SWAP_INTERVAL;
+            stationSwapTimer = currentLevel === 2 ? 4.5 : STATION_SWAP_INTERVAL;
             const activeItems = getActiveIngredients();
             const positions = activeItems.map((item) => item.baseX ?? item.x);
             for (let i = positions.length - 1; i > 0; i--) {
@@ -86,9 +86,9 @@ function update(deltaTime) {
             item.baseX = item.x;
             item.baseY = item.y;
         }
-        const speed = currentLevel === 2 ? 1.8 : 1.1;
-        const ampX = currentLevel === 2 ? 32 : 16;
-        const ampY = currentLevel === 2 ? 14 : 6;
+        const speed = currentLevel === 2 ? 2.1 : 1.1;
+        const ampX = currentLevel === 2 ? 38 : 16;
+        const ampY = currentLevel === 2 ? 16 : 6;
         item.x = item.baseX + Math.sin(elapsedTime * speed + idx * 1.4) * ampX;
         item.y = item.baseY + Math.cos(elapsedTime * (speed * 0.8) + idx * 1.1) * ampY;
     });
@@ -1066,6 +1066,10 @@ function drawHUD() {
     ctx.font = 'bold 13px system-ui, sans-serif';
     ctx.textAlign = 'right';
     ctx.fillText(`Time: ${seconds}s`, GAME_WIDTH - 28, 26);
+
+    ctx.fillStyle = '#c77dff';
+    ctx.font = '11px system-ui, sans-serif';
+    ctx.fillText(`Swap in: ${Math.ceil(stationSwapTimer)}s`, GAME_WIDTH - 28, 44);
 
     // Cauldron prompt / mix result
     if (timeExpired) {
