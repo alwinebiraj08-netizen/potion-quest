@@ -336,13 +336,24 @@ function isPointInCauldron(x, y) {
     return dx * dx + dy * dy <= CAULDRON_RADIUS * CAULDRON_RADIUS;
 }
 
+/**
+ * Validate whether the selected ingredients match the required recipe combination.
+ * @param {string[]} selected
+ * @param {string[]} required
+ * @returns {boolean}
+ */
+function validateCombination(selected, required) {
+    if (selected.length !== required.length) {
+        return false;
+    }
+    const sortedSelected = [...selected].sort();
+    const sortedRequired = [...required].sort();
+    return sortedSelected.every((val, idx) => val === sortedRequired[idx]);
+}
+
 function mixPotion() {
     const recipe = RECIPES[currentRecipeIndex];
-    const sortedCauldron = [...cauldronIngredients].sort();
-    const sortedRecipe = [...recipe.ingredients].sort();
-    const isMatch =
-        sortedCauldron.length === sortedRecipe.length &&
-        sortedCauldron.every((val, idx) => val === sortedRecipe[idx]);
+    const isMatch = validateCombination(cauldronIngredients, recipe.ingredients);
 
     if (isMatch) {
         mixResult = 'success';
