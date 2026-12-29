@@ -421,7 +421,7 @@ function isPointInCauldron(x, y) {
 }
 
 /**
- * Validate whether the selected ingredients match the required recipe combination.
+ * Validate whether the selected ingredients match the required preparation sequence.
  * @param {string[]} selected
  * @param {string[]} required
  * @returns {boolean}
@@ -430,9 +430,7 @@ function validateCombination(selected, required) {
     if (selected.length !== required.length) {
         return false;
     }
-    const sortedSelected = [...selected].sort();
-    const sortedRequired = [...required].sort();
-    return sortedSelected.every((val, idx) => val === sortedRequired[idx]);
+    return selected.every((val, idx) => val === required[idx]);
 }
 
 function mixPotion() {
@@ -904,10 +902,10 @@ function drawRecipeBoard() {
         ctx.arc(boardX + 16, rowY + 7, 5, 0, Math.PI * 2);
         ctx.fill();
 
-        // Potion name & required ingredients
+        // Potion name & required preparation sequence (1st -> 2nd)
         ctx.fillStyle = isActive ? '#1a0f08' : '#4a3525';
         ctx.font = isActive ? 'bold 11px system-ui, sans-serif' : '11px system-ui, sans-serif';
-        const reqs = recipe.ingredients.map((t) => INGREDIENT_TYPES[t].name).join(' + ');
+        const reqs = recipe.ingredients.map((t) => INGREDIENT_TYPES[t].name).join(' → ');
         ctx.fillText(`${recipe.name}: ${reqs}`, boardX + 26, rowY + 1);
     });
 }
@@ -957,8 +955,8 @@ function drawHUD() {
 
     ctx.fillStyle = '#b8a9d4';
     ctx.font = '12px system-ui, sans-serif';
-    const reqNames = recipe.ingredients.map((t) => INGREDIENT_TYPES[t].name).join(' + ');
-    ctx.fillText(`Needs: ${reqNames}`, GAME_WIDTH - 274, 48);
+    const reqNames = recipe.ingredients.map((t) => INGREDIENT_TYPES[t].name).join(' → ');
+    ctx.fillText(`Order: ${reqNames}`, GAME_WIDTH - 274, 48);
     ctx.fillStyle = '#80ed99';
     ctx.fillText(`Score: ${score}  |  Brewed: ${potionsBrewed}`, GAME_WIDTH - 274, 66);
 
@@ -977,7 +975,7 @@ function drawHUD() {
         ctx.fillStyle = '#ff6b6b';
         ctx.font = 'bold 15px system-ui, sans-serif';
         ctx.textAlign = 'center';
-        ctx.fillText('Wrong Mixture! (Click Cauldron to Retry)', CAULDRON_X, CAULDRON_Y - 52);
+        ctx.fillText('Wrong Combination or Sequence! (Click Cauldron to Retry)', CAULDRON_X, CAULDRON_Y - 52);
     }
 }
 
