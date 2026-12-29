@@ -281,11 +281,145 @@ function drawBackground() {
     }
 }
 
+// Phase 3: Ingredient definitions & visual rendering
+const INGREDIENT_TYPES = {
+    red_flower: { name: 'Red Flower', color: '#e63946' },
+    blue_crystal: { name: 'Blue Crystal', color: '#4cc9f0' },
+    green_leaf: { name: 'Green Leaf', color: '#52b788' },
+    magic_mushroom: { name: 'Magical Mushroom', color: '#b5179e' }
+};
+
+const ingredients = [
+    { type: 'red_flower', x: 230, y: 455, radius: 22 },
+    { type: 'blue_crystal', x: 340, y: 455, radius: 22 },
+    { type: 'green_leaf', x: 460, y: 455, radius: 22 },
+    { type: 'magic_mushroom', x: 570, y: 455, radius: 22 }
+];
+
+/**
+ * Draw a single potion ingredient with its unique visual appearance.
+ * @param {{ type: string, x: number, y: number, radius: number }} item
+ */
+function drawIngredient(item) {
+    const { type, x, y } = item;
+    ctx.save();
+    ctx.translate(x, y);
+
+    if (type === 'red_flower') {
+        // Stem
+        ctx.strokeStyle = '#3a7d44';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(0, 4);
+        ctx.lineTo(0, 20);
+        ctx.stroke();
+
+        // Petals
+        ctx.fillStyle = '#e63946';
+        for (let i = 0; i < 5; i++) {
+            const angle = (i * Math.PI * 2) / 5 - Math.PI / 2;
+            const px = Math.cos(angle) * 9;
+            const py = Math.sin(angle) * 9 - 2;
+            ctx.beginPath();
+            ctx.arc(px, py, 7, 0, Math.PI * 2);
+            ctx.fill();
+        }
+
+        // Golden center
+        ctx.fillStyle = '#ffb703';
+        ctx.beginPath();
+        ctx.arc(0, -2, 5, 0, Math.PI * 2);
+        ctx.fill();
+    } else if (type === 'blue_crystal') {
+        // Soft cyan glow
+        const glow = ctx.createRadialGradient(0, 0, 2, 0, 0, 26);
+        glow.addColorStop(0, 'rgba(76, 201, 240, 0.45)');
+        glow.addColorStop(1, 'rgba(76, 201, 240, 0)');
+        ctx.fillStyle = glow;
+        ctx.beginPath();
+        ctx.arc(0, 0, 26, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Main crystal shard
+        ctx.fillStyle = '#4cc9f0';
+        ctx.beginPath();
+        ctx.moveTo(0, -20);
+        ctx.lineTo(11, -2);
+        ctx.lineTo(7, 16);
+        ctx.lineTo(-7, 16);
+        ctx.lineTo(-11, -2);
+        ctx.closePath();
+        ctx.fill();
+
+        // Facet highlight
+        ctx.fillStyle = '#a9def9';
+        ctx.beginPath();
+        ctx.moveTo(0, -20);
+        ctx.lineTo(5, -2);
+        ctx.lineTo(0, 16);
+        ctx.lineTo(-5, -2);
+        ctx.closePath();
+        ctx.fill();
+    } else if (type === 'green_leaf') {
+        // Leaf body
+        ctx.fillStyle = '#52b788';
+        ctx.beginPath();
+        ctx.moveTo(-14, 10);
+        ctx.quadraticCurveTo(-12, -14, 14, -14);
+        ctx.quadraticCurveTo(12, 12, -14, 10);
+        ctx.fill();
+
+        // Central vein & stem
+        ctx.strokeStyle = '#95d5b2';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(-16, 12);
+        ctx.quadraticCurveTo(-2, -2, 10, -10);
+        ctx.stroke();
+    } else if (type === 'magic_mushroom') {
+        // Magical aura
+        const glow = ctx.createRadialGradient(0, -4, 2, 0, -4, 26);
+        glow.addColorStop(0, 'rgba(181, 23, 158, 0.4)');
+        glow.addColorStop(1, 'rgba(181, 23, 158, 0)');
+        ctx.fillStyle = glow;
+        ctx.beginPath();
+        ctx.arc(0, -4, 26, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Stem
+        ctx.fillStyle = '#e8dff0';
+        ctx.beginPath();
+        ctx.roundRect(-5, 0, 10, 16, 3);
+        ctx.fill();
+
+        // Cap
+        ctx.fillStyle = '#b5179e';
+        ctx.beginPath();
+        ctx.arc(0, 2, 16, Math.PI, 0);
+        ctx.closePath();
+        ctx.fill();
+
+        // Glowing spots
+        ctx.fillStyle = '#f7aef8';
+        ctx.beginPath();
+        ctx.arc(-6, -5, 2.5, 0, Math.PI * 2);
+        ctx.arc(5, -7, 3, 0, Math.PI * 2);
+        ctx.arc(1, -2, 2, 0, Math.PI * 2);
+        ctx.fill();
+    }
+
+    ctx.restore();
+}
+
 /**
  * Render the 2D canvas scene.
  */
 function render() {
     drawBackground();
+
+    for (const item of ingredients) {
+        drawIngredient(item);
+    }
 }
 
 /**
