@@ -24,6 +24,21 @@ const motes = Array.from({ length: 20 }, () => ({
 function update(deltaTime) {
     elapsedTime += deltaTime;
 
+    if (failShakeTime > 0) {
+        failShakeTime = Math.max(0, failShakeTime - deltaTime);
+    }
+
+    for (let i = smokePuffs.length - 1; i >= 0; i--) {
+        const p = smokePuffs[i];
+        p.x += p.vx * deltaTime;
+        p.y += p.vy * deltaTime;
+        p.radius += 8 * deltaTime;
+        p.alpha -= 0.45 * deltaTime;
+        if (p.alpha <= 0) {
+            smokePuffs.splice(i, 1);
+        }
+    }
+
     for (const m of motes) {
         m.x += m.vx * deltaTime;
         m.y += m.vy * deltaTime;
@@ -312,6 +327,9 @@ let cauldronIngredients = [];
 let mixResult = null; // null | 'success' | 'fail'
 let potionsBrewed = 0;
 let hoveredCauldron = false;
+let failShakeTime = 0;
+
+const smokePuffs = [];
 
 const CAULDRON_X = GAME_WIDTH / 2;
 const CAULDRON_Y = 368;
@@ -328,6 +346,8 @@ function resetRound(advanceRecipe = false) {
     cauldronIngredients = [];
     currentPlayer = 1;
     mixResult = null;
+    failShakeTime = 0;
+    smokePuffs.length = 0;
 }
 
 function isPointInCauldron(x, y) {
@@ -360,6 +380,17 @@ function mixPotion() {
         potionsBrewed += 1;
     } else {
         mixResult = 'fail';
+        failShakeTime = 0.45;
+        for (let i = 0; i < 10; i++) {
+            smokePuffs.push({
+                x: CAULDRON_X + (Math.random() - 0.5) * 32,
+                y: CAULDRON_Y - 22,
+                vx: (Math.random() - 0.5) * 24,
+                vy: -25 - Math.random() * 25,
+                radius: 8 + Math.random() * 10,
+                alpha: 0.75
+            });
+        }
     }
 }
 
@@ -682,8 +713,30 @@ function drawHUD() {
  * Render the 2D canvas scene.
  */
 function render() {
+    ctx.save();
+    if (failShakeTime > 0) {
+        const intensity = failShakeTime * 12;
+        ctx.translate((Math.random() - 0.5) * intensity, (Math.random() - 0.5) * intensity);
+    }
+
     drawBackground();
     drawRecipeBoard();
+
+    // Override cauldron liquid color on failed mixture
+    if (mixResult === 'fail') {
+        ctx.fillStyle = '#6b4c35';
+        ctx.beginPath();
+        ctx.ellipse(CAULDRON_X, CAULDRON_Y - 22, 22, 5, 0, 0, Math.PI * 2);
+        ctx.fill();
+    }
+
+    // Draw rising smoke puffs from failed mixture
+    for (const p of smokePuffs) {
+        ctx.fillStyle = `rgba(90, 75, 95, ${Math.max(0, p.alpha).toFixed(2)})`;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+        ctx.fill();
+    }
 
     for (const item of ingredients) {
         if (!item.collected) {
@@ -692,6 +745,7 @@ function render() {
     }
 
     drawHUD();
+    ctx.restore();
 }
 
 /**
