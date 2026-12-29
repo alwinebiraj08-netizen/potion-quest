@@ -290,11 +290,63 @@ const INGREDIENT_TYPES = {
 };
 
 const ingredients = [
-    { type: 'red_flower', x: 230, y: 455, radius: 22 },
-    { type: 'blue_crystal', x: 340, y: 455, radius: 22 },
-    { type: 'green_leaf', x: 460, y: 455, radius: 22 },
-    { type: 'magic_mushroom', x: 570, y: 455, radius: 22 }
+    { type: 'red_flower', x: 230, y: 455, radius: 22, collected: false },
+    { type: 'blue_crystal', x: 340, y: 455, radius: 22, collected: false },
+    { type: 'green_leaf', x: 460, y: 455, radius: 22, collected: false },
+    { type: 'magic_mushroom', x: 570, y: 455, radius: 22, collected: false }
 ];
+
+const collectedIngredients = [];
+let hoveredIngredient = null;
+
+/**
+ * Convert mouse event coordinates to canvas logical coordinates.
+ * @param {MouseEvent} event
+ * @returns {{ x: number, y: number }}
+ */
+function getCanvasCoords(event) {
+    const rect = canvas.getBoundingClientRect();
+    const scaleX = GAME_WIDTH / rect.width;
+    const scaleY = GAME_HEIGHT / rect.height;
+    return {
+        x: (event.clientX - rect.left) * scaleX,
+        y: (event.clientY - rect.top) * scaleY
+    };
+}
+
+/**
+ * Find the uncollected ingredient under the given canvas coordinates.
+ * @param {number} x
+ * @param {number} y
+ */
+function getIngredientAt(x, y) {
+    for (const item of ingredients) {
+        if (item.collected) continue;
+        const dx = x - item.x;
+        const dy = y - item.y;
+        if (dx * dx + dy * dy <= item.radius * item.radius) {
+            return item;
+        }
+    }
+    return null;
+}
+
+canvas.addEventListener('mousemove', (event) => {
+    const { x, y } = getCanvasCoords(event);
+    hoveredIngredient = getIngredientAt(x, y);
+    canvas.style.cursor = hoveredIngredient ? 'pointer' : 'default';
+});
+
+canvas.addEventListener('click', (event) => {
+    const { x, y } = getCanvasCoords(event);
+    const clicked = getIngredientAt(x, y);
+    if (clicked) {
+        clicked.collected = true;
+        collectedIngredients.push(clicked.type);
+        hoveredIngredient = null;
+        canvas.style.cursor = 'default';
+    }
+});
 
 /**
  * Draw a single potion ingredient with its unique visual appearance.
@@ -408,7 +460,44 @@ function drawIngredient(item) {
         ctx.fill();
     }
 
+    if (item === hoveredIngredient) {
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(0, 0, item.radius + 4, 0, Math.PI * 2);
+        ctx.stroke();
+
+        ctx.fillStyle = '#ffffff';
+        ctx.font = 'bold 12px system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(INGREDIENT_TYPES[type].name, 0, -item.radius - 10);
+    }
+
     ctx.restore();
+}
+
+/**
+ * Draw the collected ingredients HUD.
+ */
+function drawHUD() {
+    ctx.fillStyle = 'rgba(18, 14, 26, 0.78)';
+    ctx.strokeStyle = '#4a3b69';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.roundRect(16, 16, 260, 56, 8);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = '#e6dff0';
+    ctx.font = 'bold 13px system-ui, sans-serif';
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'top';
+    ctx.fillText(`Collected (${collectedIngredients.length}/${ingredients.length}):`, 28, 26);
+
+    ctx.fillStyle = '#b8a9d4';
+    ctx.font = '12px system-ui, sans-serif';
+    const names = collectedIngredients.map((t) => INGREDIENT_TYPES[t].name).join(', ');
+    ctx.fillText(names || 'Click ingredients on the table', 28, 46);
 }
 
 /**
@@ -418,8 +507,12 @@ function render() {
     drawBackground();
 
     for (const item of ingredients) {
-        drawIngredient(item);
+        if (!item.collected) {
+            drawIngredient(item);
+        }
     }
+
+    drawHUD();
 }
 
 /**
