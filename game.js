@@ -403,7 +403,8 @@ const LEVEL_2_RECIPES = [
     { name: 'Moonlight Draught', ingredients: ['moon_crystal', 'magical_dust', 'glowing_root'], color: '#48cae4', timeLimit: 40 },
     { name: 'Elixir of Vitality', ingredients: ['golden_petals', 'glowing_root', 'moon_crystal'], color: '#ffd166', timeLimit: 35 },
     { name: 'Arcane Surge', ingredients: ['moon_crystal', 'glowing_root', 'golden_petals', 'magical_dust'], color: '#c77dff', timeLimit: 35 },
-    { name: 'Starlight Nectar', ingredients: ['golden_petals', 'magical_dust', 'moon_crystal', 'glowing_root'], color: '#f7aef8', timeLimit: 30 }
+    { name: 'Starlight Nectar', ingredients: ['golden_petals', 'magical_dust', 'moon_crystal', 'glowing_root'], color: '#f7aef8', timeLimit: 30 },
+    { name: 'Grand Elixir', ingredients: ['moon_crystal', 'golden_petals', 'glowing_root', 'magical_dust'], color: '#ff9f1c', timeLimit: 25, isBoss: true }
 ];
 
 function getActiveRecipes() {
@@ -1050,9 +1051,9 @@ function drawHUD() {
     ctx.fill();
     ctx.stroke();
 
-    ctx.fillStyle = '#ffd166';
+    ctx.fillStyle = recipe.isBoss ? '#ff9f1c' : '#ffd166';
     ctx.font = 'bold 13px system-ui, sans-serif';
-    ctx.fillText(`Target: ${recipe.name}`, GAME_WIDTH - 274, 26);
+    ctx.fillText(recipe.isBoss ? `BOSS: ${recipe.name}` : `Target: ${recipe.name}`, GAME_WIDTH - 274, 26);
 
     ctx.fillStyle = '#b8a9d4';
     ctx.font = '12px system-ui, sans-serif';
