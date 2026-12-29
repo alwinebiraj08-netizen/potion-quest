@@ -299,6 +299,59 @@ const ingredients = [
 const collectedIngredients = [];
 let hoveredIngredient = null;
 
+// Phase 5: Two-player cauldron mixing system
+const RECIPES = [
+    { name: 'Healing Elixir', ingredients: ['red_flower', 'blue_crystal'], color: '#ff4d6d' },
+    { name: 'Forest Tonic', ingredients: ['green_leaf', 'red_flower'], color: '#52e088' },
+    { name: 'Mystic Brew', ingredients: ['blue_crystal', 'magic_mushroom'], color: '#9b5de5' }
+];
+
+let currentRecipeIndex = 0;
+let currentPlayer = 1;
+let cauldronIngredients = [];
+let mixResult = null; // null | 'success' | 'fail'
+let potionsBrewed = 0;
+let hoveredCauldron = false;
+
+const CAULDRON_X = GAME_WIDTH / 2;
+const CAULDRON_Y = 368;
+const CAULDRON_RADIUS = 38;
+
+function resetRound(advanceRecipe = false) {
+    if (advanceRecipe) {
+        currentRecipeIndex = (currentRecipeIndex + 1) % RECIPES.length;
+    }
+    for (const item of ingredients) {
+        item.collected = false;
+    }
+    collectedIngredients.length = 0;
+    cauldronIngredients = [];
+    currentPlayer = 1;
+    mixResult = null;
+}
+
+function isPointInCauldron(x, y) {
+    const dx = x - CAULDRON_X;
+    const dy = y - CAULDRON_Y;
+    return dx * dx + dy * dy <= CAULDRON_RADIUS * CAULDRON_RADIUS;
+}
+
+function mixPotion() {
+    const recipe = RECIPES[currentRecipeIndex];
+    const sortedCauldron = [...cauldronIngredients].sort();
+    const sortedRecipe = [...recipe.ingredients].sort();
+    const isMatch =
+        sortedCauldron.length === sortedRecipe.length &&
+        sortedCauldron.every((val, idx) => val === sortedRecipe[idx]);
+
+    if (isMatch) {
+        mixResult = 'success';
+        potionsBrewed += 1;
+    } else {
+        mixResult = 'fail';
+    }
+}
+
 /**
  * Convert mouse event coordinates to canvas logical coordinates.
  * @param {MouseEvent} event
@@ -333,18 +386,36 @@ function getIngredientAt(x, y) {
 
 canvas.addEventListener('mousemove', (event) => {
     const { x, y } = getCanvasCoords(event);
-    hoveredIngredient = getIngredientAt(x, y);
-    canvas.style.cursor = hoveredIngredient ? 'pointer' : 'default';
+    hoveredIngredient = (cauldronIngredients.length < 2 && mixResult === null) ? getIngredientAt(x, y) : null;
+    hoveredCauldron = (cauldronIngredients.length === 2 || mixResult !== null) && isPointInCauldron(x, y);
+    canvas.style.cursor = (hoveredIngredient || hoveredCauldron) ? 'pointer' : 'default';
 });
 
 canvas.addEventListener('click', (event) => {
     const { x, y } = getCanvasCoords(event);
-    const clicked = getIngredientAt(x, y);
-    if (clicked) {
-        clicked.collected = true;
-        collectedIngredients.push(clicked.type);
-        hoveredIngredient = null;
-        canvas.style.cursor = 'default';
+
+    if (mixResult !== null && isPointInCauldron(x, y)) {
+        resetRound(mixResult === 'success');
+        return;
+    }
+
+    if (cauldronIngredients.length === 2 && mixResult === null && isPointInCauldron(x, y)) {
+        mixPotion();
+        return;
+    }
+
+    if (cauldronIngredients.length < 2 && mixResult === null) {
+        const clicked = getIngredientAt(x, y);
+        if (clicked) {
+            clicked.collected = true;
+            collectedIngredients.push(clicked.type);
+            cauldronIngredients.push(clicked.type);
+            hoveredIngredient = null;
+            if (currentPlayer === 1) {
+                currentPlayer = 2;
+            }
+            canvas.style.cursor = 'default';
+        }
     }
 });
 
@@ -477,14 +548,17 @@ function drawIngredient(item) {
 }
 
 /**
- * Draw the collected ingredients HUD.
+ * Draw the two-player mixing & recipe HUD.
  */
 function drawHUD() {
-    ctx.fillStyle = 'rgba(18, 14, 26, 0.78)';
+    const recipe = RECIPES[currentRecipeIndex];
+
+    // Top-left: Player turns & cauldron slots
+    ctx.fillStyle = 'rgba(18, 14, 26, 0.82)';
     ctx.strokeStyle = '#4a3b69';
     ctx.lineWidth = 1.5;
     ctx.beginPath();
-    ctx.roundRect(16, 16, 260, 56, 8);
+    ctx.roundRect(16, 16, 270, 74, 8);
     ctx.fill();
     ctx.stroke();
 
@@ -492,12 +566,53 @@ function drawHUD() {
     ctx.font = 'bold 13px system-ui, sans-serif';
     ctx.textAlign = 'left';
     ctx.textBaseline = 'top';
-    ctx.fillText(`Collected (${collectedIngredients.length}/${ingredients.length}):`, 28, 26);
+    const turnText = cauldronIngredients.length < 2
+        ? `Turn: Player ${currentPlayer} (Select Ingredient)`
+        : 'Cauldron Ready!';
+    ctx.fillText(turnText, 28, 26);
+
+    const p1Name = cauldronIngredients[0] ? INGREDIENT_TYPES[cauldronIngredients[0]].name : '---';
+    const p2Name = cauldronIngredients[1] ? INGREDIENT_TYPES[cauldronIngredients[1]].name : '---';
+    ctx.fillStyle = '#b8a9d4';
+    ctx.font = '12px system-ui, sans-serif';
+    ctx.fillText(`Player 1: ${p1Name}`, 28, 48);
+    ctx.fillText(`Player 2: ${p2Name}`, 28, 66);
+
+    // Top-right: Target Potion Recipe & Score
+    ctx.fillStyle = 'rgba(18, 14, 26, 0.82)';
+    ctx.strokeStyle = '#4a3b69';
+    ctx.beginPath();
+    ctx.roundRect(GAME_WIDTH - 286, 16, 270, 74, 8);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = '#ffd166';
+    ctx.font = 'bold 13px system-ui, sans-serif';
+    ctx.fillText(`Target: ${recipe.name}`, GAME_WIDTH - 274, 26);
 
     ctx.fillStyle = '#b8a9d4';
     ctx.font = '12px system-ui, sans-serif';
-    const names = collectedIngredients.map((t) => INGREDIENT_TYPES[t].name).join(', ');
-    ctx.fillText(names || 'Click ingredients on the table', 28, 46);
+    const reqNames = recipe.ingredients.map((t) => INGREDIENT_TYPES[t].name).join(' + ');
+    ctx.fillText(`Needs: ${reqNames}`, GAME_WIDTH - 274, 48);
+    ctx.fillText(`Potions Brewed: ${potionsBrewed}`, GAME_WIDTH - 274, 66);
+
+    // Cauldron prompt / mix result
+    if (cauldronIngredients.length === 2 && mixResult === null) {
+        ctx.fillStyle = hoveredCauldron ? '#80ed99' : '#e6dff0';
+        ctx.font = 'bold 14px system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('Click Cauldron to Mix!', CAULDRON_X, CAULDRON_Y - 52);
+    } else if (mixResult === 'success') {
+        ctx.fillStyle = '#80ed99';
+        ctx.font = 'bold 15px system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(`${recipe.name} Prepared! (Click Cauldron for Next)`, CAULDRON_X, CAULDRON_Y - 52);
+    } else if (mixResult === 'fail') {
+        ctx.fillStyle = '#ff6b6b';
+        ctx.font = 'bold 15px system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('Wrong Mixture! (Click Cauldron to Retry)', CAULDRON_X, CAULDRON_Y - 52);
+    }
 }
 
 /**
