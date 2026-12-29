@@ -296,20 +296,35 @@ function drawBackground() {
     }
 }
 
-// Phase 3: Ingredient definitions & visual rendering
+// Phase 3 & 12: Ingredient definitions & visual rendering
 const INGREDIENT_TYPES = {
     red_flower: { name: 'Red Flower', color: '#e63946' },
     blue_crystal: { name: 'Blue Crystal', color: '#4cc9f0' },
     green_leaf: { name: 'Green Leaf', color: '#52b788' },
-    magic_mushroom: { name: 'Magical Mushroom', color: '#b5179e' }
+    magic_mushroom: { name: 'Magical Mushroom', color: '#b5179e' },
+    golden_petals: { name: 'Golden Petals', color: '#ffd166' },
+    moon_crystal: { name: 'Moon Crystal', color: '#bde0fe' },
+    glowing_root: { name: 'Glowing Root', color: '#80ed99' },
+    magical_dust: { name: 'Magical Dust', color: '#e0aaff' }
 };
 
-const ingredients = [
+const LEVEL_1_INGREDIENTS = [
     { type: 'red_flower', x: 230, y: 455, radius: 22, collected: false },
     { type: 'blue_crystal', x: 340, y: 455, radius: 22, collected: false },
     { type: 'green_leaf', x: 460, y: 455, radius: 22, collected: false },
     { type: 'magic_mushroom', x: 570, y: 455, radius: 22, collected: false }
 ];
+
+const LEVEL_2_INGREDIENTS = [
+    { type: 'golden_petals', x: 230, y: 455, radius: 22, collected: false },
+    { type: 'moon_crystal', x: 340, y: 455, radius: 22, collected: false },
+    { type: 'glowing_root', x: 460, y: 455, radius: 22, collected: false },
+    { type: 'magical_dust', x: 570, y: 455, radius: 22, collected: false }
+];
+
+function getActiveIngredients() {
+    return currentLevel === 1 ? LEVEL_1_INGREDIENTS : LEVEL_2_INGREDIENTS;
+}
 
 const collectedIngredients = [];
 let hoveredIngredient = null;
@@ -340,9 +355,9 @@ let hintActive = false;
 let hoveredOrb = false;
 
 const LEVEL_2_RECIPES = [
-    { name: 'Moonlight Draught', ingredients: ['blue_crystal', 'magic_mushroom'], color: '#48cae4' },
-    { name: 'Elixir of Vitality', ingredients: ['red_flower', 'green_leaf'], color: '#ff758f' },
-    { name: 'Arcane Surge', ingredients: ['red_flower', 'magic_mushroom'], color: '#c77dff' }
+    { name: 'Moonlight Draught', ingredients: ['moon_crystal', 'magical_dust'], color: '#48cae4' },
+    { name: 'Elixir of Vitality', ingredients: ['golden_petals', 'glowing_root'], color: '#ffd166' },
+    { name: 'Arcane Surge', ingredients: ['moon_crystal', 'glowing_root'], color: '#c77dff' }
 ];
 
 function getActiveRecipes() {
@@ -364,7 +379,7 @@ function resetRound(advanceRecipe = false) {
         }
         currentRecipeIndex = (currentRecipeIndex + 1) % activeRecipes.length;
     }
-    for (const item of ingredients) {
+    for (const item of getActiveIngredients()) {
         item.collected = false;
     }
     collectedIngredients.length = 0;
@@ -467,7 +482,7 @@ function getCanvasCoords(event) {
  * @param {number} y
  */
 function getIngredientAt(x, y) {
-    for (const item of ingredients) {
+    for (const item of getActiveIngredients()) {
         if (item.collected) continue;
         const dx = x - item.x;
         const dy = y - item.y;
@@ -662,6 +677,107 @@ function drawIngredient(item) {
         ctx.arc(5, -7, 3, 0, Math.PI * 2);
         ctx.arc(1, -2, 2, 0, Math.PI * 2);
         ctx.fill();
+    } else if (type === 'golden_petals') {
+        // Warm golden aura
+        const glow = ctx.createRadialGradient(0, 0, 2, 0, 0, 24);
+        glow.addColorStop(0, 'rgba(255, 209, 102, 0.45)');
+        glow.addColorStop(1, 'rgba(255, 209, 102, 0)');
+        ctx.fillStyle = glow;
+        ctx.beginPath();
+        ctx.arc(0, 0, 24, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Cluster of 3 golden petals
+        ctx.fillStyle = '#ffd166';
+        const offsets = [[-7, 2, -0.4], [7, 2, 0.4], [0, -6, 0]];
+        for (const [ox, oy, rot] of offsets) {
+            ctx.save();
+            ctx.translate(ox, oy);
+            ctx.rotate(rot);
+            ctx.beginPath();
+            ctx.ellipse(0, 0, 6, 11, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+        }
+    } else if (type === 'moon_crystal') {
+        // Silver-blue lunar glow
+        const glow = ctx.createRadialGradient(0, 0, 2, 0, 0, 26);
+        glow.addColorStop(0, 'rgba(189, 224, 254, 0.5)');
+        glow.addColorStop(1, 'rgba(189, 224, 254, 0)');
+        ctx.fillStyle = glow;
+        ctx.beginPath();
+        ctx.arc(0, 0, 26, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Crescent-like twin crystal
+        ctx.fillStyle = '#bde0fe';
+        ctx.beginPath();
+        ctx.moveTo(-4, -18);
+        ctx.lineTo(10, -4);
+        ctx.lineTo(4, 16);
+        ctx.lineTo(-10, 12);
+        ctx.lineTo(-12, -4);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(-2, -4, 3, 0, Math.PI * 2);
+        ctx.fill();
+    } else if (type === 'glowing_root') {
+        // Bioluminescent root aura
+        const glow = ctx.createRadialGradient(0, 0, 2, 0, 0, 24);
+        glow.addColorStop(0, 'rgba(128, 237, 153, 0.4)');
+        glow.addColorStop(1, 'rgba(128, 237, 153, 0)');
+        ctx.fillStyle = glow;
+        ctx.beginPath();
+        ctx.arc(0, 0, 24, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Twisted root branches
+        ctx.strokeStyle = '#6b4c35';
+        ctx.lineWidth = 5;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(0, -14);
+        ctx.quadraticCurveTo(-6, 0, -12, 14);
+        ctx.moveTo(0, -14);
+        ctx.quadraticCurveTo(6, 2, 10, 15);
+        ctx.stroke();
+
+        // Glowing veins/tips
+        ctx.fillStyle = '#80ed99';
+        ctx.beginPath();
+        ctx.arc(-12, 14, 3, 0, Math.PI * 2);
+        ctx.arc(10, 15, 3, 0, Math.PI * 2);
+        ctx.arc(0, -14, 3.5, 0, Math.PI * 2);
+        ctx.fill();
+    } else if (type === 'magical_dust') {
+        // Sparkling violet dust pouch / cloud
+        const glow = ctx.createRadialGradient(0, 0, 2, 0, 0, 24);
+        glow.addColorStop(0, 'rgba(224, 170, 255, 0.5)');
+        glow.addColorStop(1, 'rgba(224, 170, 255, 0)');
+        ctx.fillStyle = glow;
+        ctx.beginPath();
+        ctx.arc(0, 0, 24, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Small pile of dust
+        ctx.fillStyle = '#c77dff';
+        ctx.beginPath();
+        ctx.moveTo(-14, 12);
+        ctx.quadraticCurveTo(0, -10, 14, 12);
+        ctx.closePath();
+        ctx.fill();
+
+        // Sparkles
+        ctx.fillStyle = '#ffffff';
+        const sparkles = [[-6, -2], [5, -6], [0, 3], [9, 4], [-9, 6]];
+        for (const [sx, sy] of sparkles) {
+            ctx.beginPath();
+            ctx.arc(sx, sy, 2, 0, Math.PI * 2);
+            ctx.fill();
+        }
     }
 
     if (hintActive) {
@@ -946,7 +1062,7 @@ function render() {
         ctx.fill();
     }
 
-    for (const item of ingredients) {
+    for (const item of getActiveIngredients()) {
         if (!item.collected) {
             drawIngredient(item);
         }
