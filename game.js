@@ -869,6 +869,42 @@ function drawIngredient(item) {
  * Draw additional shelves, potions, and interactive Arcane Orb for Level 2.
  */
 function drawAdvancedLabExtras() {
+    // Glowing arcane rune circle on the floor beneath the table
+    ctx.save();
+    ctx.strokeStyle = `rgba(199, 125, 255, ${(0.25 + 0.15 * Math.sin(elapsedTime * 2)).toFixed(2)})`;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.ellipse(GAME_WIDTH / 2, 520, 150, 32, 0, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.ellipse(GAME_WIDTH / 2, 520, 110, 22, 0, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+
+    // Hanging magical lanterns
+    const lanterns = [180, 620];
+    for (const lx of lanterns) {
+        ctx.strokeStyle = '#3f3154';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(lx, 0);
+        ctx.lineTo(lx, 42);
+        ctx.stroke();
+
+        const lGlow = ctx.createRadialGradient(lx, 52, 2, lx, 52, 34);
+        lGlow.addColorStop(0, 'rgba(72, 202, 228, 0.55)');
+        lGlow.addColorStop(1, 'rgba(72, 202, 228, 0)');
+        ctx.fillStyle = lGlow;
+        ctx.beginPath();
+        ctx.arc(lx, 52, 34, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#90e0ef';
+        ctx.beginPath();
+        ctx.roundRect(lx - 8, 42, 16, 20, 4);
+        ctx.fill();
+    }
+
     // Extra third shelf on the right wall
     ctx.fillStyle = '#5c3a21';
     ctx.fillRect(430, 345, 300, 12);
