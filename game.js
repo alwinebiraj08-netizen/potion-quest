@@ -61,6 +61,20 @@ function update(deltaTime) {
         if (m.x < 0) m.x = GAME_WIDTH;
         if (m.x > GAME_WIDTH) m.x = 0;
     }
+
+    // Phase 17: Shifting laboratory platforms
+    const activeItems = getActiveIngredients();
+    activeItems.forEach((item, idx) => {
+        if (item.baseX === undefined) {
+            item.baseX = item.x;
+            item.baseY = item.y;
+        }
+        const speed = currentLevel === 2 ? 1.8 : 1.1;
+        const ampX = currentLevel === 2 ? 32 : 16;
+        const ampY = currentLevel === 2 ? 14 : 6;
+        item.x = item.baseX + Math.sin(elapsedTime * speed + idx * 1.4) * ampX;
+        item.y = item.baseY + Math.cos(elapsedTime * (speed * 0.8) + idx * 1.1) * ampY;
+    });
 }
 
 /**
@@ -1099,6 +1113,15 @@ function render() {
 
     for (const item of getActiveIngredients()) {
         if (!item.collected) {
+            // Draw moving laboratory platform beneath each ingredient
+            ctx.fillStyle = '#3d2514';
+            ctx.beginPath();
+            ctx.roundRect(item.x - 28, item.y + 18, 56, 10, 4);
+            ctx.fill();
+            ctx.strokeStyle = '#6e4526';
+            ctx.lineWidth = 1.5;
+            ctx.stroke();
+
             drawIngredient(item);
         }
     }
