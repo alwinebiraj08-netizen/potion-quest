@@ -329,11 +329,12 @@ function getActiveIngredients() {
 const collectedIngredients = [];
 let hoveredIngredient = null;
 
-// Phase 5: Two-player cauldron mixing system
+// Phase 5 & 13: Two-player cauldron mixing system & multiple potion recipes
 const RECIPES = [
     { name: 'Healing Elixir', ingredients: ['red_flower', 'blue_crystal'], color: '#ff4d6d' },
     { name: 'Forest Tonic', ingredients: ['green_leaf', 'red_flower'], color: '#52e088' },
-    { name: 'Mystic Brew', ingredients: ['blue_crystal', 'magic_mushroom'], color: '#9b5de5' }
+    { name: 'Mystic Brew', ingredients: ['blue_crystal', 'magic_mushroom'], color: '#9b5de5' },
+    { name: 'Herbal Draught', ingredients: ['green_leaf', 'magic_mushroom'], color: '#4cc9f0' }
 ];
 
 const LEVEL_1_GOAL = RECIPES.length;
@@ -357,7 +358,8 @@ let hoveredOrb = false;
 const LEVEL_2_RECIPES = [
     { name: 'Moonlight Draught', ingredients: ['moon_crystal', 'magical_dust'], color: '#48cae4' },
     { name: 'Elixir of Vitality', ingredients: ['golden_petals', 'glowing_root'], color: '#ffd166' },
-    { name: 'Arcane Surge', ingredients: ['moon_crystal', 'glowing_root'], color: '#c77dff' }
+    { name: 'Arcane Surge', ingredients: ['moon_crystal', 'glowing_root'], color: '#c77dff' },
+    { name: 'Starlight Nectar', ingredients: ['golden_petals', 'magical_dust'], color: '#f7aef8' }
 ];
 
 function getActiveRecipes() {
