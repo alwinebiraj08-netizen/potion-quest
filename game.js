@@ -356,10 +356,10 @@ let hintActive = false;
 let hoveredOrb = false;
 
 const LEVEL_2_RECIPES = [
-    { name: 'Moonlight Draught', ingredients: ['moon_crystal', 'magical_dust'], color: '#48cae4' },
-    { name: 'Elixir of Vitality', ingredients: ['golden_petals', 'glowing_root'], color: '#ffd166' },
-    { name: 'Arcane Surge', ingredients: ['moon_crystal', 'glowing_root'], color: '#c77dff' },
-    { name: 'Starlight Nectar', ingredients: ['golden_petals', 'magical_dust'], color: '#f7aef8' }
+    { name: 'Moonlight Draught', ingredients: ['moon_crystal', 'magical_dust', 'glowing_root'], color: '#48cae4' },
+    { name: 'Elixir of Vitality', ingredients: ['golden_petals', 'glowing_root', 'moon_crystal'], color: '#ffd166' },
+    { name: 'Arcane Surge', ingredients: ['moon_crystal', 'glowing_root', 'golden_petals'], color: '#c77dff' },
+    { name: 'Starlight Nectar', ingredients: ['golden_petals', 'magical_dust', 'moon_crystal'], color: '#f7aef8' }
 ];
 
 function getActiveRecipes() {
@@ -517,8 +517,9 @@ canvas.addEventListener('mousemove', (event) => {
         canvas.style.cursor = hoveredReplayBtn ? 'pointer' : 'default';
         return;
     }
-    hoveredIngredient = (cauldronIngredients.length < 2 && mixResult === null) ? getIngredientAt(x, y) : null;
-    hoveredCauldron = (cauldronIngredients.length === 2 || mixResult !== null) && isPointInCauldron(x, y);
+    const requiredCount = getActiveRecipes()[currentRecipeIndex].ingredients.length;
+    hoveredIngredient = (cauldronIngredients.length < requiredCount && mixResult === null) ? getIngredientAt(x, y) : null;
+    hoveredCauldron = (cauldronIngredients.length === requiredCount || mixResult !== null) && isPointInCauldron(x, y);
     hoveredOrb = currentLevel === 2 && isPointInOrb(x, y);
     canvas.style.cursor = (hoveredIngredient || hoveredCauldron || hoveredOrb) ? 'pointer' : 'default';
 });
@@ -547,21 +548,21 @@ canvas.addEventListener('click', (event) => {
         return;
     }
 
-    if (cauldronIngredients.length === 2 && mixResult === null && isPointInCauldron(x, y)) {
+    const requiredCount = getActiveRecipes()[currentRecipeIndex].ingredients.length;
+
+    if (cauldronIngredients.length === requiredCount && mixResult === null && isPointInCauldron(x, y)) {
         mixPotion();
         return;
     }
 
-    if (cauldronIngredients.length < 2 && mixResult === null) {
+    if (cauldronIngredients.length < requiredCount && mixResult === null) {
         const clicked = getIngredientAt(x, y);
         if (clicked) {
             clicked.collected = true;
             collectedIngredients.push(clicked.type);
             cauldronIngredients.push(clicked.type);
             hoveredIngredient = null;
-            if (currentPlayer === 1) {
-                currentPlayer = 2;
-            }
+            currentPlayer = currentPlayer === 1 ? 2 : 1;
             canvas.style.cursor = 'default';
         }
     }
@@ -929,8 +930,9 @@ function drawHUD() {
     ctx.font = 'bold 13px system-ui, sans-serif';
     ctx.textAlign = 'left';
     ctx.textBaseline = 'top';
-    const turnText = cauldronIngredients.length < 2
-        ? `Turn: Player ${currentPlayer} (Select Ingredient)`
+    const requiredCount = recipe.ingredients.length;
+    const turnText = cauldronIngredients.length < requiredCount
+        ? `Turn: Player ${currentPlayer} (Step ${cauldronIngredients.length + 1}/${requiredCount})`
         : 'Cauldron Ready!';
     ctx.fillText(turnText, 28, 26);
 
@@ -938,8 +940,12 @@ function drawHUD() {
     const p2Name = cauldronIngredients[1] ? INGREDIENT_TYPES[cauldronIngredients[1]].name : '---';
     ctx.fillStyle = '#b8a9d4';
     ctx.font = '12px system-ui, sans-serif';
-    ctx.fillText(`Player 1: ${p1Name}`, 28, 48);
-    ctx.fillText(`Player 2: ${p2Name}`, 28, 66);
+    ctx.fillText(`Step 1 (P1): ${p1Name}`, 28, 48);
+    ctx.fillText(`Step 2 (P2): ${p2Name}`, 28, 66);
+    if (requiredCount > 2) {
+        const p3Name = cauldronIngredients[2] ? INGREDIENT_TYPES[cauldronIngredients[2]].name : '---';
+        ctx.fillText(`Step 3 (P1): ${p3Name}`, 28, 84);
+    }
 
     // Top-right: Target Potion Recipe & Score
     ctx.fillStyle = 'rgba(18, 14, 26, 0.82)';
@@ -961,7 +967,7 @@ function drawHUD() {
     ctx.fillText(`Score: ${score}  |  Brewed: ${potionsBrewed}`, GAME_WIDTH - 274, 66);
 
     // Cauldron prompt / mix result
-    if (cauldronIngredients.length === 2 && mixResult === null) {
+    if (cauldronIngredients.length === requiredCount && mixResult === null) {
         ctx.fillStyle = hoveredCauldron ? '#80ed99' : '#e6dff0';
         ctx.font = 'bold 14px system-ui, sans-serif';
         ctx.textAlign = 'center';
