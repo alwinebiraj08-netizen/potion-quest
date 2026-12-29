@@ -396,6 +396,8 @@ let levelComplete = false;
 let hoveredReplayBtn = false;
 let hintActive = false;
 let hoveredOrb = false;
+let finalRemainingTime = 0;
+let timeBonus = 0;
 
 const LEVEL_2_RECIPES = [
     { name: 'Moonlight Draught', ingredients: ['moon_crystal', 'magical_dust', 'glowing_root'], color: '#48cae4', timeLimit: 40 },
@@ -418,6 +420,9 @@ function resetRound(advanceRecipe = false) {
     const activeRecipes = getActiveRecipes();
     if (advanceRecipe) {
         if (potionsBrewed >= activeRecipes.length) {
+            finalRemainingTime = Math.ceil(timeLeft);
+            timeBonus = finalRemainingTime * 5;
+            score += timeBonus;
             levelComplete = true;
             return;
         }
@@ -1084,7 +1089,11 @@ function drawLevelCompleteScreen() {
     ctx.fillStyle = '#80ed99';
     ctx.font = 'bold 18px system-ui, sans-serif';
     const goal = getActiveRecipes().length;
-    ctx.fillText(`Final Score: ${score}  |  Potions: ${potionsBrewed}/${goal}`, GAME_WIDTH / 2, cardY + 138);
+    ctx.fillText(`Final Score: ${score}  |  Potions: ${potionsBrewed}/${goal}`, GAME_WIDTH / 2, cardY + 132);
+
+    ctx.fillStyle = '#bde0fe';
+    ctx.font = '14px system-ui, sans-serif';
+    ctx.fillText(`Remaining Time: ${finalRemainingTime}s (+${timeBonus} time bonus)`, GAME_WIDTH / 2, cardY + 162);
 
     // Action button
     ctx.fillStyle = hoveredReplayBtn ? '#68d89b' : '#52b788';
