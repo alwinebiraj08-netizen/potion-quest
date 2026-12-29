@@ -7,7 +7,9 @@ const GAME_HEIGHT = canvas.height;
 let lastTime = 0;
 let elapsedTime = 0;
 
-// Ambient floating dust motes / magical sparkles in the laboratory
+const ROUND_TIME_LIMIT = 45;
+let timeLeft = ROUND_TIME_LIMIT;
+let timeExpired = false;
 const motes = Array.from({ length: 20 }, () => ({
     x: Math.random() * GAME_WIDTH,
     y: Math.random() * (GAME_HEIGHT * 0.8),
@@ -23,6 +25,15 @@ const motes = Array.from({ length: 20 }, () => ({
  */
 function update(deltaTime) {
     elapsedTime += deltaTime;
+
+    if (mixResult === null && !levelComplete && !timeExpired) {
+        timeLeft = Math.max(0, timeLeft - deltaTime);
+        if (timeLeft <= 0) {
+            timeExpired = true;
+            streak = 0;
+            failShakeTime = 0.4;
+        }
+    }
 
     if (failShakeTime > 0) {
         failShakeTime = Math.max(0, failShakeTime - deltaTime);
@@ -390,6 +401,8 @@ function resetRound(advanceRecipe = false) {
     mixResult = null;
     failShakeTime = 0;
     hintActive = false;
+    timeLeft = ROUND_TIME_LIMIT;
+    timeExpired = false;
     smokePuffs.length = 0;
 }
 
@@ -518,8 +531,8 @@ canvas.addEventListener('mousemove', (event) => {
         return;
     }
     const requiredCount = getActiveRecipes()[currentRecipeIndex].ingredients.length;
-    hoveredIngredient = (cauldronIngredients.length < requiredCount && mixResult === null) ? getIngredientAt(x, y) : null;
-    hoveredCauldron = (cauldronIngredients.length === requiredCount || mixResult !== null) && isPointInCauldron(x, y);
+    hoveredIngredient = (!timeExpired && cauldronIngredients.length < requiredCount && mixResult === null) ? getIngredientAt(x, y) : null;
+    hoveredCauldron = (timeExpired || cauldronIngredients.length === requiredCount || mixResult !== null) && isPointInCauldron(x, y);
     hoveredOrb = currentLevel === 2 && isPointInOrb(x, y);
     canvas.style.cursor = (hoveredIngredient || hoveredCauldron || hoveredOrb) ? 'pointer' : 'default';
 });
@@ -543,6 +556,11 @@ canvas.addEventListener('click', (event) => {
         return;
     }
 
+    if (timeExpired && isPointInCauldron(x, y)) {
+        resetRound(false);
+        return;
+    }
+
     if (mixResult !== null && isPointInCauldron(x, y)) {
         resetRound(mixResult === 'success');
         return;
@@ -555,7 +573,7 @@ canvas.addEventListener('click', (event) => {
         return;
     }
 
-    if (cauldronIngredients.length < requiredCount && mixResult === null) {
+    if (!timeExpired && cauldronIngredients.length < requiredCount && mixResult === null) {
         const clicked = getIngredientAt(x, y);
         if (clicked) {
             clicked.collected = true;
@@ -966,8 +984,19 @@ function drawHUD() {
     ctx.fillStyle = '#80ed99';
     ctx.fillText(`Score: ${score}  |  Brewed: ${potionsBrewed}`, GAME_WIDTH - 274, 66);
 
+    const seconds = Math.ceil(timeLeft);
+    ctx.fillStyle = seconds <= 8 ? '#ff6b6b' : seconds <= 15 ? '#ffd166' : '#e6dff0';
+    ctx.font = 'bold 13px system-ui, sans-serif';
+    ctx.textAlign = 'right';
+    ctx.fillText(`Time: ${seconds}s`, GAME_WIDTH - 28, 26);
+
     // Cauldron prompt / mix result
-    if (cauldronIngredients.length === requiredCount && mixResult === null) {
+    if (timeExpired) {
+        ctx.fillStyle = '#ff6b6b';
+        ctx.font = 'bold 15px system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText("Time's Up! (Click Cauldron to Retry)", CAULDRON_X, CAULDRON_Y - 52);
+    } else if (cauldronIngredients.length === requiredCount && mixResult === null) {
         ctx.fillStyle = hoveredCauldron ? '#80ed99' : '#e6dff0';
         ctx.font = 'bold 14px system-ui, sans-serif';
         ctx.textAlign = 'center';
