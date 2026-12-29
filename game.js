@@ -8,8 +8,10 @@ let lastTime = 0;
 let elapsedTime = 0;
 
 const ROUND_TIME_LIMIT = 45;
+const STATION_SWAP_INTERVAL = 6;
 let timeLeft = ROUND_TIME_LIMIT;
 let timeExpired = false;
+let stationSwapTimer = STATION_SWAP_INTERVAL;
 const motes = Array.from({ length: 20 }, () => ({
     x: Math.random() * GAME_WIDTH,
     y: Math.random() * (GAME_HEIGHT * 0.8),
@@ -32,6 +34,21 @@ function update(deltaTime) {
             timeExpired = true;
             streak = 0;
             failShakeTime = 0.4;
+        }
+
+        // Phase 18: Periodically swap ingredient station positions
+        stationSwapTimer -= deltaTime;
+        if (stationSwapTimer <= 0) {
+            stationSwapTimer = STATION_SWAP_INTERVAL;
+            const activeItems = getActiveIngredients();
+            const positions = activeItems.map((item) => item.baseX ?? item.x);
+            for (let i = positions.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [positions[i], positions[j]] = [positions[j], positions[i]];
+            }
+            activeItems.forEach((item, idx) => {
+                item.baseX = positions[idx];
+            });
         }
     }
 
@@ -417,6 +434,7 @@ function resetRound(advanceRecipe = false) {
     hintActive = false;
     timeLeft = ROUND_TIME_LIMIT;
     timeExpired = false;
+    stationSwapTimer = STATION_SWAP_INTERVAL;
     smokePuffs.length = 0;
 }
 
