@@ -548,6 +548,58 @@ function drawIngredient(item) {
 }
 
 /**
+ * Draw the Recipe Board displaying all potions and their required ingredients.
+ */
+function drawRecipeBoard() {
+    const boardX = 250;
+    const boardY = 18;
+    const boardW = 240;
+    const boardH = 34 + RECIPES.length * 26;
+
+    // Wooden frame & parchment background
+    ctx.fillStyle = '#3d2514';
+    ctx.beginPath();
+    ctx.roundRect(boardX - 4, boardY - 4, boardW + 8, boardH + 8, 8);
+    ctx.fill();
+
+    ctx.fillStyle = '#f0e2c4';
+    ctx.beginPath();
+    ctx.roundRect(boardX, boardY, boardW, boardH, 6);
+    ctx.fill();
+
+    // Header
+    ctx.fillStyle = '#3d2514';
+    ctx.font = 'bold 13px system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'top';
+    ctx.fillText('Recipe Board', boardX + boardW / 2, boardY + 8);
+
+    // Recipe rows
+    ctx.textAlign = 'left';
+    RECIPES.forEach((recipe, index) => {
+        const rowY = boardY + 30 + index * 26;
+        const isActive = index === currentRecipeIndex;
+
+        if (isActive) {
+            ctx.fillStyle = 'rgba(255, 183, 3, 0.22)';
+            ctx.fillRect(boardX + 6, rowY - 3, boardW - 12, 22);
+        }
+
+        // Potion color dot
+        ctx.fillStyle = recipe.color;
+        ctx.beginPath();
+        ctx.arc(boardX + 16, rowY + 7, 5, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Potion name & required ingredients
+        ctx.fillStyle = isActive ? '#1a0f08' : '#4a3525';
+        ctx.font = isActive ? 'bold 11px system-ui, sans-serif' : '11px system-ui, sans-serif';
+        const reqs = recipe.ingredients.map((t) => INGREDIENT_TYPES[t].name).join(' + ');
+        ctx.fillText(`${recipe.name}: ${reqs}`, boardX + 26, rowY + 1);
+    });
+}
+
+/**
  * Draw the two-player mixing & recipe HUD.
  */
 function drawHUD() {
@@ -620,6 +672,7 @@ function drawHUD() {
  */
 function render() {
     drawBackground();
+    drawRecipeBoard();
 
     for (const item of ingredients) {
         if (!item.collected) {
