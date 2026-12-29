@@ -1122,13 +1122,13 @@ function drawLevelCompleteScreen() {
 
     ctx.fillStyle = '#ffd166';
     ctx.font = 'bold 28px system-ui, sans-serif';
-    ctx.fillText(`Level ${currentLevel} Complete!`, GAME_WIDTH / 2, cardY + 52);
+    ctx.fillText(currentLevel === 1 ? 'Level 1 Complete!' : 'Victory! Master Alchemist!', GAME_WIDTH / 2, cardY + 52);
 
     ctx.fillStyle = '#e6dff0';
     ctx.font = '15px system-ui, sans-serif';
     const subtitle = currentLevel === 1
         ? 'You mastered the basic potion challenges!'
-        : 'You mastered the Grand Alchemist Chamber!';
+        : 'You conquered the Grand Elixir and all alchemy trials!';
     ctx.fillText(subtitle, GAME_WIDTH / 2, cardY + 95);
 
     ctx.fillStyle = '#80ed99';
