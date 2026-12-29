@@ -402,8 +402,8 @@ let timeBonus = 0;
 const LEVEL_2_RECIPES = [
     { name: 'Moonlight Draught', ingredients: ['moon_crystal', 'magical_dust', 'glowing_root'], color: '#48cae4', timeLimit: 40 },
     { name: 'Elixir of Vitality', ingredients: ['golden_petals', 'glowing_root', 'moon_crystal'], color: '#ffd166', timeLimit: 35 },
-    { name: 'Arcane Surge', ingredients: ['moon_crystal', 'glowing_root', 'golden_petals'], color: '#c77dff', timeLimit: 30 },
-    { name: 'Starlight Nectar', ingredients: ['golden_petals', 'magical_dust', 'moon_crystal'], color: '#f7aef8', timeLimit: 25 }
+    { name: 'Arcane Surge', ingredients: ['moon_crystal', 'glowing_root', 'golden_petals', 'magical_dust'], color: '#c77dff', timeLimit: 35 },
+    { name: 'Starlight Nectar', ingredients: ['golden_petals', 'magical_dust', 'moon_crystal', 'glowing_root'], color: '#f7aef8', timeLimit: 30 }
 ];
 
 function getActiveRecipes() {
@@ -1036,6 +1036,10 @@ function drawHUD() {
     if (requiredCount > 2) {
         const p3Name = cauldronIngredients[2] ? INGREDIENT_TYPES[cauldronIngredients[2]].name : '---';
         ctx.fillText(`Step 3 (P1): ${p3Name}`, 28, 84);
+    }
+    if (requiredCount > 3) {
+        const p4Name = cauldronIngredients[3] ? INGREDIENT_TYPES[cauldronIngredients[3]].name : '---';
+        ctx.fillText(`Step 4 (P2): ${p4Name}`, 28, 102);
     }
 
     // Top-right: Target Potion Recipe & Score
