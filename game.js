@@ -323,6 +323,7 @@ const RECIPES = [
 
 const LEVEL_1_GOAL = RECIPES.length;
 
+let currentLevel = 1;
 let currentRecipeIndex = 0;
 let currentPlayer = 1;
 let cauldronIngredients = [];
@@ -335,6 +336,18 @@ let hoveredCauldron = false;
 let failShakeTime = 0;
 let levelComplete = false;
 let hoveredReplayBtn = false;
+let hintActive = false;
+let hoveredOrb = false;
+
+const LEVEL_2_RECIPES = [
+    { name: 'Moonlight Draught', ingredients: ['blue_crystal', 'magic_mushroom'], color: '#48cae4' },
+    { name: 'Elixir of Vitality', ingredients: ['red_flower', 'green_leaf'], color: '#ff758f' },
+    { name: 'Arcane Surge', ingredients: ['red_flower', 'magic_mushroom'], color: '#c77dff' }
+];
+
+function getActiveRecipes() {
+    return currentLevel === 1 ? RECIPES : LEVEL_2_RECIPES;
+}
 
 const smokePuffs = [];
 
@@ -343,12 +356,13 @@ const CAULDRON_Y = 368;
 const CAULDRON_RADIUS = 38;
 
 function resetRound(advanceRecipe = false) {
+    const activeRecipes = getActiveRecipes();
     if (advanceRecipe) {
-        if (potionsBrewed >= LEVEL_1_GOAL) {
+        if (potionsBrewed >= activeRecipes.length) {
             levelComplete = true;
             return;
         }
-        currentRecipeIndex = (currentRecipeIndex + 1) % RECIPES.length;
+        currentRecipeIndex = (currentRecipeIndex + 1) % activeRecipes.length;
     }
     for (const item of ingredients) {
         item.collected = false;
@@ -358,10 +372,21 @@ function resetRound(advanceRecipe = false) {
     currentPlayer = 1;
     mixResult = null;
     failShakeTime = 0;
+    hintActive = false;
     smokePuffs.length = 0;
 }
 
+function startLevel2() {
+    currentLevel = 2;
+    potionsBrewed = 0;
+    currentRecipeIndex = 0;
+    levelComplete = false;
+    hoveredReplayBtn = false;
+    resetRound(false);
+}
+
 function restartLevel1() {
+    currentLevel = 1;
     potionsBrewed = 0;
     score = 0;
     streak = 0;
@@ -394,7 +419,7 @@ function validateCombination(selected, required) {
 }
 
 function mixPotion() {
-    const recipe = RECIPES[currentRecipeIndex];
+    const recipe = getActiveRecipes()[currentRecipeIndex];
     const isMatch = validateCombination(cauldronIngredients, recipe.ingredients);
 
     if (isMatch) {
@@ -460,6 +485,16 @@ function isPointInReplayBtn(x, y) {
            y >= REPLAY_BTN.y && y <= REPLAY_BTN.y + REPLAY_BTN.h;
 }
 
+const ORB_X = 95;
+const ORB_Y = 345;
+const ORB_RADIUS = 26;
+
+function isPointInOrb(x, y) {
+    const dx = x - ORB_X;
+    const dy = y - ORB_Y;
+    return dx * dx + dy * dy <= ORB_RADIUS * ORB_RADIUS;
+}
+
 canvas.addEventListener('mousemove', (event) => {
     const { x, y } = getCanvasCoords(event);
     if (levelComplete) {
@@ -469,7 +504,8 @@ canvas.addEventListener('mousemove', (event) => {
     }
     hoveredIngredient = (cauldronIngredients.length < 2 && mixResult === null) ? getIngredientAt(x, y) : null;
     hoveredCauldron = (cauldronIngredients.length === 2 || mixResult !== null) && isPointInCauldron(x, y);
-    canvas.style.cursor = (hoveredIngredient || hoveredCauldron) ? 'pointer' : 'default';
+    hoveredOrb = currentLevel === 2 && isPointInOrb(x, y);
+    canvas.style.cursor = (hoveredIngredient || hoveredCauldron || hoveredOrb) ? 'pointer' : 'default';
 });
 
 canvas.addEventListener('click', (event) => {
@@ -477,8 +513,17 @@ canvas.addEventListener('click', (event) => {
 
     if (levelComplete) {
         if (isPointInReplayBtn(x, y)) {
-            restartLevel1();
+            if (currentLevel === 1) {
+                startLevel2();
+            } else {
+                restartLevel1();
+            }
         }
+        return;
+    }
+
+    if (currentLevel === 2 && isPointInOrb(x, y)) {
+        hintActive = !hintActive;
         return;
     }
 
@@ -619,6 +664,19 @@ function drawIngredient(item) {
         ctx.fill();
     }
 
+    if (hintActive) {
+        const recipe = getActiveRecipes()[currentRecipeIndex];
+        if (recipe.ingredients.includes(type)) {
+            ctx.strokeStyle = 'rgba(128, 237, 153, 0.85)';
+            ctx.lineWidth = 2.5;
+            ctx.setLineDash([4, 4]);
+            ctx.beginPath();
+            ctx.arc(0, 0, item.radius + 7, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.setLineDash([]);
+        }
+    }
+
     if (item === hoveredIngredient) {
         ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)';
         ctx.lineWidth = 2;
@@ -636,13 +694,62 @@ function drawIngredient(item) {
 }
 
 /**
+ * Draw additional shelves, potions, and interactive Arcane Orb for Level 2.
+ */
+function drawAdvancedLabExtras() {
+    // Extra third shelf on the right wall
+    ctx.fillStyle = '#5c3a21';
+    ctx.fillRect(430, 345, 300, 12);
+    ctx.fillStyle = '#3d2514';
+    ctx.fillRect(430, 357, 300, 4);
+
+    // Extra glowing potions on the third shelf
+    drawBottle(455, 303, 22, 42, '#c77dff', true);
+    drawBottle(495, 310, 20, 35, '#48cae4', true);
+    drawBottle(535, 305, 24, 40, '#ff758f', true);
+    drawBottle(580, 312, 18, 33, '#80ed99', false);
+    drawBottle(620, 302, 22, 43, '#ffd166', true);
+    drawBottle(665, 308, 20, 37, '#9b5de5', true);
+
+    // Arcane Crystal Orb on a pedestal (interactive hint object)
+    ctx.fillStyle = '#3a304d';
+    ctx.fillRect(ORB_X - 18, ORB_Y + 22, 36, 48);
+    ctx.fillStyle = '#4e4166';
+    ctx.fillRect(ORB_X - 24, ORB_Y + 18, 48, 8);
+
+    const orbGlow = ctx.createRadialGradient(ORB_X, ORB_Y, 4, ORB_X, ORB_Y, hoveredOrb || hintActive ? 42 : 30);
+    orbGlow.addColorStop(0, hintActive ? 'rgba(128, 237, 153, 0.7)' : 'rgba(199, 125, 255, 0.55)');
+    orbGlow.addColorStop(1, 'rgba(199, 125, 255, 0)');
+    ctx.fillStyle = orbGlow;
+    ctx.beginPath();
+    ctx.arc(ORB_X, ORB_Y, 42, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = hintActive ? '#80ed99' : '#c77dff';
+    ctx.beginPath();
+    ctx.arc(ORB_X, ORB_Y, ORB_RADIUS - 4, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.45)';
+    ctx.beginPath();
+    ctx.arc(ORB_X - 7, ORB_Y - 7, 5, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = '#e6dff0';
+    ctx.font = 'bold 11px system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(hintActive ? 'Hint ON' : 'Hint Orb', ORB_X, ORB_Y - 34);
+}
+
+/**
  * Draw the Recipe Board displaying all potions and their required ingredients.
  */
 function drawRecipeBoard() {
+    const activeRecipes = getActiveRecipes();
     const boardX = 250;
     const boardY = 18;
     const boardW = 240;
-    const boardH = 34 + RECIPES.length * 26;
+    const boardH = 34 + activeRecipes.length * 26;
 
     // Wooden frame & parchment background
     ctx.fillStyle = '#3d2514';
@@ -664,7 +771,7 @@ function drawRecipeBoard() {
 
     // Recipe rows
     ctx.textAlign = 'left';
-    RECIPES.forEach((recipe, index) => {
+    activeRecipes.forEach((recipe, index) => {
         const rowY = boardY + 30 + index * 26;
         const isActive = index === currentRecipeIndex;
 
@@ -691,7 +798,7 @@ function drawRecipeBoard() {
  * Draw the two-player mixing & recipe HUD.
  */
 function drawHUD() {
-    const recipe = RECIPES[currentRecipeIndex];
+    const recipe = getActiveRecipes()[currentRecipeIndex];
 
     // Top-left: Player turns & cauldron slots
     ctx.fillStyle = 'rgba(18, 14, 26, 0.82)';
@@ -782,17 +889,21 @@ function drawLevelCompleteScreen() {
 
     ctx.fillStyle = '#ffd166';
     ctx.font = 'bold 28px system-ui, sans-serif';
-    ctx.fillText('Level 1 Complete!', GAME_WIDTH / 2, cardY + 52);
+    ctx.fillText(`Level ${currentLevel} Complete!`, GAME_WIDTH / 2, cardY + 52);
 
     ctx.fillStyle = '#e6dff0';
     ctx.font = '15px system-ui, sans-serif';
-    ctx.fillText('You mastered the basic potion challenges!', GAME_WIDTH / 2, cardY + 95);
+    const subtitle = currentLevel === 1
+        ? 'You mastered the basic potion challenges!'
+        : 'You mastered the Grand Alchemist Chamber!';
+    ctx.fillText(subtitle, GAME_WIDTH / 2, cardY + 95);
 
     ctx.fillStyle = '#80ed99';
     ctx.font = 'bold 18px system-ui, sans-serif';
-    ctx.fillText(`Final Score: ${score}  |  Potions: ${potionsBrewed}/${LEVEL_1_GOAL}`, GAME_WIDTH / 2, cardY + 138);
+    const goal = getActiveRecipes().length;
+    ctx.fillText(`Final Score: ${score}  |  Potions: ${potionsBrewed}/${goal}`, GAME_WIDTH / 2, cardY + 138);
 
-    // Play Again button
+    // Action button
     ctx.fillStyle = hoveredReplayBtn ? '#68d89b' : '#52b788';
     ctx.beginPath();
     ctx.roundRect(REPLAY_BTN.x, REPLAY_BTN.y, REPLAY_BTN.w, REPLAY_BTN.h, 8);
@@ -800,7 +911,7 @@ function drawLevelCompleteScreen() {
 
     ctx.fillStyle = '#0e1713';
     ctx.font = 'bold 16px system-ui, sans-serif';
-    ctx.fillText('Play Again', GAME_WIDTH / 2, REPLAY_BTN.y + REPLAY_BTN.h / 2);
+    ctx.fillText(currentLevel === 1 ? 'Enter Level 2' : 'Play Again', GAME_WIDTH / 2, REPLAY_BTN.y + REPLAY_BTN.h / 2);
 }
 
 /**
@@ -814,6 +925,9 @@ function render() {
     }
 
     drawBackground();
+    if (currentLevel === 2) {
+        drawAdvancedLabExtras();
+    }
     drawRecipeBoard();
 
     // Override cauldron liquid color on failed mixture
